@@ -1,10 +1,12 @@
+import { createTag } from './tagRegistry.js'
+
 const QUARREL_PATTERNS = [
-  { pattern: /哼|讨厌|不理你|绝交|分手|再也不/, score: 8, label: '赌气' },
-  { pattern: /你能不能|你总是|你怎么|凭什么/, score: 6, label: '指责' },
-  { pattern: /随便你|无所谓|关你屁事|不关你事/, score: 10, label: '冷淡' },
-  { pattern: /笨蛋|蠢|傻|笨/, score: 5, label: '嗔怪' },
-  { pattern: /我错了|对不起|我错了还不行/, score: -3, label: '认错' },
-  { pattern: /原谅|别生气|消消气/, score: -5, label: '哄人' },
+  { pattern: /哼|讨厌|不理你|绝交|分手|再也不/, score: 8, tagType: 'quarrel_sulk' },
+  { pattern: /你能不能|你总是|你怎么|凭什么/, score: 6, tagType: 'quarrel_blame' },
+  { pattern: /随便你|无所谓|关你屁事|不关你事/, score: 10, tagType: 'quarrel_cold' },
+  { pattern: /笨蛋|蠢|傻|笨/, score: 5, tagType: 'quarrel_tease' },
+  { pattern: /我错了|对不起|我错了还不行/, score: -3, tagType: 'quarrel_admit' },
+  { pattern: /原谅|别生气|消消气/, score: -5, tagType: 'quarrel_soothe' },
 ]
 
 const quarrelDetector = {
@@ -31,8 +33,8 @@ const quarrelDetector = {
         const matches = msg.body.match(pattern.pattern)
         if (matches) {
           msgScore += pattern.score * matches.length
-          if (!tagCounts[pattern.label]) tagCounts[pattern.label] = 0
-          tagCounts[pattern.label] += matches.length
+          if (!tagCounts[pattern.tagType]) tagCounts[pattern.tagType] = 0
+          tagCounts[pattern.tagType] += matches.length
         }
       }
 
@@ -45,18 +47,15 @@ const quarrelDetector = {
 
     if (emotionalSwings >= 3) {
       score += 15
-      tagCounts['情绪波动'] = emotionalSwings
+      tagCounts['quarrel_swing'] = emotionalSwings
     }
 
-    const tags = []
-    for (const [label, count] of Object.entries(tagCounts)) {
-      if (count > 0) {
-        tags.push(`${label} ×${count}`)
-      }
-    }
+    const tags = Object.entries(tagCounts)
+      .filter(([, count]) => count > 0)
+      .map(([tagType, count]) => createTag(tagType, count))
 
     if (score > 20) {
-      tags.unshift('欢喜冤家')
+      tags.unshift(createTag('quarrel_lovers', 0))
     }
 
     return {

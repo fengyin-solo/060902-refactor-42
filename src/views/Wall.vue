@@ -140,11 +140,11 @@
           <div class="conversation-tags">
             <span 
               v-for="tag in selectedLetter.tags" 
-              :key="tag"
+              :key="tag.type + '-' + tag.text"
               class="tag"
-              :class="getTagClass(tag)"
+              :class="getTagCssClass(tag.type)"
             >
-              {{ tag }}
+              {{ tag.text }}
             </span>
           </div>
           
@@ -212,6 +212,7 @@
 <script setup>import { ref, computed, onMounted, nextTick } from 'vue';
 import { useRouter } from 'vue-router';
 import { store } from '@/store';
+import { getTagCssClass, getDisplayModes, tagsHaveCategory } from '@/detectors/tagRegistry.js';
 const router = useRouter();
 const wallCanvas = ref(null);
 const svgRef = ref(null);
@@ -227,12 +228,7 @@ const hangUpOptions = ref({
  anonymous: true
 });
 const messageRefs = ref({});
-const displayModes = [
- { value: 'all', label: '全部' },
- { value: 'love', label: '💖 情书模式' },
- { value: 'quarrel', label: '🔥 争吵模式' },
- { value: 'cute', label: '🥺 撒娇模式' }
-];
+const displayModes = getDisplayModes();
 const lineColor = computed(() => {
  switch (displayMode.value) {
  case 'quarrel': return '#e74c3c';
@@ -243,19 +239,7 @@ const lineColor = computed(() => {
 const displayedLetters = computed(() => {
  if (displayMode.value === 'all')
  return store.loveLetters;
- return store.loveLetters.filter(l => {
- const tagStr = l.tags.join('');
- if (displayMode.value === 'love') {
- return tagStr.includes('想念') || tagStr.includes('爱意') || tagStr.includes('晚安');
- }
- if (displayMode.value === 'quarrel') {
- return tagStr.includes('争吵') || tagStr.includes('冤家') || tagStr.includes('情绪');
- }
- if (displayMode.value === 'cute') {
- return tagStr.includes('撒娇') || tagStr.includes('可爱') || tagStr.includes('叠字');
- }
- return true;
- });
+ return store.loveLetters.filter(l => tagsHaveCategory(l.tags, displayMode.value));
 });
 function setMessageRef(letter, idx, el) {
  const key = letter.conversation.id + '-' + idx;
@@ -362,23 +346,6 @@ function formatDate(timestamp) {
  const hour = d.getHours().toString().padStart(2, '0');
  const minute = d.getMinutes().toString().padStart(2, '0');
  return `${month}/${day} ${hour}:${minute}`;
-}
-function getTagClass(tag) {
- if (tag.includes('想念') || tag.includes('思念'))
- return 'tag-miss';
- if (tag.includes('晚安'))
- return 'tag-night';
- if (tag.includes('道歉') || tag.includes('对不起'))
- return 'tag-sorry';
- if (tag.includes('爱意') || tag.includes('双向奔赴'))
- return 'tag-love';
- if (tag.includes('争吵') || tag.includes('冤家') || tag.includes('情绪'))
- return 'tag-quarrel';
- if (tag.includes('撒娇') || tag.includes('可爱') || tag.includes('叠字'))
- return 'tag-cute';
- if (tag.includes('高频') || tag.includes('秒回') || tag.includes('互动'))
- return 'tag-freq';
- return 'tag';
 }
 onMounted(() => {
  nextTick(() => {

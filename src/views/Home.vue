@@ -93,11 +93,11 @@
           <div class="tags">
             <span 
               v-for="tag in item.tags.slice(0, 6)" 
-              :key="tag"
+              :key="tag.type + '-' + tag.text"
               class="tag"
-              :class="getTagClass(tag)"
+              :class="getTagCssClass(tag.type)"
             >
-              {{ tag }}
+              {{ tag.text }}
             </span>
           </div>
 
@@ -128,6 +128,7 @@ import { useRouter } from 'vue-router'
 import { store } from '@/store'
 import { parseSmsFile, generateDemoData } from '@/parsers'
 import { findLoveLetters } from '@/detectors'
+import { getTagCssClass } from '@/detectors/tagRegistry.js'
 
 const router = useRouter()
 const fileInput = ref(null)
@@ -206,17 +207,6 @@ function selectConversation(item) {
 
 function getPreviewMessages(item) {
   return item.highlightedMessages.slice(0, 3)
-}
-
-function getTagClass(tag) {
-  if (tag.includes('想念') || tag.includes('思念')) return 'tag-miss'
-  if (tag.includes('晚安')) return 'tag-night'
-  if (tag.includes('道歉') || tag.includes('对不起')) return 'tag-sorry'
-  if (tag.includes('爱意') || tag.includes('双向奔赴')) return 'tag-love'
-  if (tag.includes('争吵') || tag.includes('冤家') || tag.includes('情绪')) return 'tag-quarrel'
-  if (tag.includes('撒娇') || tag.includes('可爱') || tag.includes('叠字')) return 'tag-cute'
-  if (tag.includes('高频') || tag.includes('秒回') || tag.includes('互动')) return 'tag-freq'
-  return 'tag'
 }
 </script>
 
